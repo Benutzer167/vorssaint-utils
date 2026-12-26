@@ -573,6 +573,11 @@ struct NotchView: View {
             case .captures:
                 #if ISLAND_LAB
                 IslandStackView(size: pageSize)
+                    .notchBand(leading: {
+                        Text("Island Capture").font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                    }, trailing: {
+                        NotchIconButton(symbol: "xmark", title: "Stapel schließen", action: service.collapse)
+                    })
                 #else
                 if let capture = service.captureContent {
                     // The capture's own toolbar takes a full row, below a camera.

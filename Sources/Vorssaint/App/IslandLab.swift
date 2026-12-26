@@ -7,7 +7,8 @@ import SwiftUI
 /// Run only the fork's capture and island services, with their own defaults.
 /// No onboarding, login item, global settings migration or updater.
 final class IslandLabDelegate: NSObject, NSApplicationDelegate {
-    static let belowCamera = !NSRunningApplication.runningApplications(withBundleIdentifier: "com.vorssaint.utils").isEmpty
+    private static let officialID = "com.vorssaint.utils"
+    static private(set) var belowCamera = !NSRunningApplication.runningApplications(withBundleIdentifier: officialID).isEmpty
     private var item: NSStatusItem?
     private let hotkey = QuickToolHotkey(id: 92)
 
@@ -20,6 +21,7 @@ final class IslandLabDelegate: NSObject, NSApplicationDelegate {
             DefaultsKey.notchHomeModule: "captures", DefaultsKey.notchReturnHome: true,
             DefaultsKey.notchShowInCaptures: false, DefaultsKey.notchHideInCaptures: true,
             DefaultsKey.notchCaptureControls: true, DefaultsKey.notchShortcutEnabled: false,
+            DefaultsKey.notchQuickAccessLayout: NotchQuickAccessConfiguration(buttons: []).encoded,
             DefaultsKey.notchSize: "compact", DefaultsKey.notchLiquidGlassEnabled: false,
             DefaultsKey.screenshotHideVorssaintWindows: true, DefaultsKey.screenshotFreeze: true,
             DefaultsKey.notchHiddenModules: NotchModule.allCases.filter { $0 != .captures }.map(\.rawValue).joined(separator: ",")
@@ -44,11 +46,49 @@ final class IslandLabDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         add("Island Capture beenden", #selector(quit))
         status.menu = menu
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            center.addObserver(self, selector: #selector(officialAppChanged(_:)), name: name, object: nil)
+        }
         NotchService.shared.syncWithPreferences()
-        reveal()
+        if CommandLine.arguments.contains("--stack-window-check") { checkWindow() }
     }
 
-    @objc private func reveal() { NotchService.shared.open(.captures, pinned: true, takeFocus: false) }
+    @objc private func officialAppChanged(_ note: Notification) {
+        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+              app.bundleIdentifier == Self.officialID else { return }
+        let running = note.name == NSWorkspace.didLaunchApplicationNotification ||
+            NSRunningApplication.runningApplications(withBundleIdentifier: Self.officialID)
+            .contains { $0.processIdentifier != app.processIdentifier && !$0.isTerminated }
+        guard running != Self.belowCamera else { return }
+        Self.belowCamera = running
+        NotchService.shared.syncWithPreferences()
+    }
+
+    private func checkWindow() {
+        let service = NotchService.shared
+        func checkIdle() {
+            precondition(!service.expanded && !service.pinned)
+            if Self.belowCamera { precondition(service.presentationWindow?.isVisible != true) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now()+0.6) {
+            checkIdle()
+            self.reveal()
+            DispatchQueue.main.asyncAfter(deadline: .now()+0.6) {
+                guard let panel = service.presentationWindow, panel.isVisible,
+                      service.expanded, service.selected == .captures, !service.pinned else { exit(2) }
+                print("Opened stack:", panel.frame, "parallel:", Self.belowCamera)
+                service.collapse()
+                DispatchQueue.main.asyncAfter(deadline: .now()+0.8) {
+                    checkIdle()
+                    print("OK: launch, explicit reveal, collapse")
+                    exit(0)
+                }
+            }
+        }
+    }
+
+    @objc private func reveal() { NotchService.shared.open(.captures) }
     @objc private func capture() { IslandStack.shared.capture() }
     @objc private func importFiles() { IslandStack.shared.importFiles() }
     @objc private func samples() { IslandStack.shared.samples() }

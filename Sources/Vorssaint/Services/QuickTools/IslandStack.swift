@@ -272,13 +272,13 @@ final class IslandStack: ObservableObject {
                 append(capture.image, scale: capture.scale, source: nil)
             }
         }
-        NotchService.shared.open(.captures, pinned: true)
+        NotchService.shared.open(.captures)
     }
     func samples() {
         for (index,title) in ["Projektplan","Design-Review","Wochenübersicht"].enumerated() {
             append(Self.sample(index, title), scale: 2, source: nil)
         }
-        NotchService.shared.open(.captures, pinned: true)
+        NotchService.shared.open(.captures)
     }
     static func sample(_ index: Int, _ title: String) -> CGImage {
         let picture = NSImage(size: NSSize(width: 1080, height: 550))

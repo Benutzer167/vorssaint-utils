@@ -508,7 +508,10 @@ final class NotchService: ObservableObject {
     }
 
     private var hiddenUntilHover: Bool {
-        !hiddenInFullscreen && UserDefaults.standard.bool(forKey: DefaultsKey.notchHideUntilHover)
+        #if ISLAND_LAB
+        if IslandLabDelegate.belowCamera { return !expanded && !peeking && !dragPlaceholder && captureControls == nil }
+        #endif
+        return !hiddenInFullscreen && UserDefaults.standard.bool(forKey: DefaultsKey.notchHideUntilHover)
             && UserDefaults.standard.bool(forKey: DefaultsKey.notchOpenOnHover)
             && !expanded && !peeking && !dragPlaceholder && captureControls == nil
             // Set to show activity, it comes into sight while one runs or a
@@ -533,7 +536,10 @@ final class NotchService: ObservableObject {
     /// Full-screen hover is opt-in independently of the opening mode used
     /// on the desktop. Hiding full-screen content alone never enables it.
     private var hoverOpeningEnabled: Bool {
-        hiddenInFullscreen ? UserDefaults.standard.bool(forKey: DefaultsKey.notchHoverInFullscreen)
+        #if ISLAND_LAB
+        if IslandLabDelegate.belowCamera { return false }
+        #endif
+        return hiddenInFullscreen ? UserDefaults.standard.bool(forKey: DefaultsKey.notchHoverInFullscreen)
             : UserDefaults.standard.bool(forKey: DefaultsKey.notchOpenOnHover)
     }
 
@@ -545,7 +551,10 @@ final class NotchService: ObservableObject {
     /// Out of sight at rest, the island has no window for the pointer to
     /// enter, so hover follows the pointer over its place instead.
     private var watchesHiddenHover: Bool {
-        hiddenUntilHover || (hiddenAtRestInFullscreen && !dragPlaceholder && captureControls == nil
+        #if ISLAND_LAB
+        if IslandLabDelegate.belowCamera { return false }
+        #endif
+        return hiddenUntilHover || (hiddenAtRestInFullscreen && !dragPlaceholder && captureControls == nil
             && hoverOpeningEnabled)
     }
 
@@ -4287,7 +4296,11 @@ final class NotchService: ObservableObject {
         next.quickAccessBottomInset = access.hasBottom ? NotchQuickAccessLayout.gutter : 0
         // Read with the floating buttons rather than on every layout pass,
         // which would decode them each time.
+        #if ISLAND_LAB
+        next.sectionsButtonInRow = false
+        #else
         next.sectionsButtonInRow = !access.actions.contains(.explore)
+        #endif
         if next != geometry { menuSpaceGeneration += 1; geometry = next }
         // A new camera or bar, such as a notch fit being adjusted, measures the
         // menus again at once rather than leaving the wings off until the timer.

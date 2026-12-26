@@ -12,7 +12,7 @@ On Apple Silicon with Xcode Command Line Tools, run these from the repository ro
 open "build/lab.noindex/Island Capture.app"
 ```
 
-This creates an ad-hoc signed test app with no Finder extension, service installer or updater. It leaves the original installation alone. A rebuild may require granting screen recording access again. When Vorssaint is running at launch, the test capsule sits below the original Island.
+This creates an ad-hoc signed test app with no Finder extension, service installer or updater. It leaves the original installation alone. A rebuild may require granting screen recording access again. When Vorssaint is running, only the original Island is visible at rest. The test preview appears below it on demand. Use the menu bar stack icon to open it and × to close it. The lab follows launches and exits of the official app.
 
 ## Try it
 

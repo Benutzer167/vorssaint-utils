@@ -11,6 +11,8 @@ This stages the full app with Vorssaint’s developer identity (`com.vorssaint.u
 
 With the Dynamic Island and screenshot previews enabled and no default automatic action, ordinary screenshots go into the temporary stack. Open **Captures** from the Island to revisit it. The history button opens the original capture history for this profile. The full editor receives a flattened copy. The stack uses the configured screenshot folder. If all twelve slots are occupied, the regular preview flow handles the next capture.
 
+The empty stack is one row. A single image has no duplicate thumbnail. The filmstrip appears with the second image. Select the hand to drag or click the image to zoom. Space toggles zoom independently of the current tool. P, B and R switch between pen, blur and opaque redaction. Press Escape to return to the hand. The drag grip stays available while editing. Hover a tool to see its action and shortcut. The agent wings reserve space when there is data to show.
+
 Right-click the menu bar icon and choose **Zurück zu Vorssaint** to quit the fork and reopen the official copy in /Applications. Save any wanted images first. Regular Quit only exits the fork.
 
 ## Standalone lab
@@ -38,7 +40,7 @@ Use the stack icon in the menu bar. Choose **Beispielbilder hinzufügen** to try
 - Drag from the preview in drag mode, or from the filmstrip or **Ziehen** in any mode. Dragging exports the current composite as PNG.
 - Use **Auswählen**, ⌘-click, ⇧-click or ⌘A to select several images. Dragging one selected thumbnail exports the selection in filmstrip order.
 - ⌘S saves the selection to Desktop/Screenshots. Explicit window captures can use a subfolder named for their owner. Area captures stay in the base folder. The ellipsis menu lets you choose a different folder.
-- Esc returns from the enlarged view, clears multiple selection or closes the Island. Keyboard commands need focus in the Island.
+- Esc leaves the drawing tool, returns from the enlarged view, clears multiple selection or closes the Island. Keyboard commands need focus in the Island.
 
 ## Storage
 

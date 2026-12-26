@@ -2723,7 +2723,7 @@ struct NotchGeometry: Equatable {
         #if ISLAND_LAB
         if IslandStack.shared.large { return min(screen.width - 48, 804) }
         #elseif ISLAND_FORK
-        if stackZoomed { return min(screen.width - 48 - NotchQuickAccessLayout.gutter * 2, 804) }
+        if stackZoomed { return min(screen.width - 48 - NotchQuickAccessLayout.gutter * 2, 696) }
         #endif
         let chosen = NotchLayout.preferredWidth(layout, custom: customWidth)
         // Under a preset, a page with a width of its own takes no more, still

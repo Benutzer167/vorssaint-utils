@@ -40,22 +40,37 @@ extension IslandStack {
         pb.releaseGlobally()
         precondition(shot.apply([]))
         precondition(shot.image === image)
-        if let location = ProcessInfo.processInfo.environment["ISLAND_TEST_PREVIEW"] {
-            let model = IslandStack.shared
-            for index in 0..<3 {
-                model.append(sample(index, "Wochenübersicht"), scale: 2, source: nil)
-            }
-            let size = CGSize(width: 440, height: 309)
+        let model = IslandStack.shared
+        let location = ProcessInfo.processInfo.environment["ISLAND_TEST_PREVIEW"]
+        func preview(_ name: String, width: CGFloat = 424) {
+            guard let location else { return }
+            let size = CGSize(width: width, height: model.previewHeight + 4)
             let host = NSHostingView(rootView: IslandStackView(size: size)
                 .environment(\.colorScheme, .dark).padding(18).background(Color.black))
-            host.frame = CGRect(x: 0, y: 0, width: 476, height: 345)
+            host.frame = CGRect(x: 0, y: 0, width: width + 36, height: size.height + 36)
             let window = NSWindow(contentRect:host.frame,styleMask:.borderless,backing:.buffered,defer:false)
             window.contentView = host
             host.layoutSubtreeIfNeeded()
             guard let bitmap = host.bitmapImageRepForCachingDisplay(in:host.bounds) else { fatalError() }
             host.cacheDisplay(in:host.bounds,to:bitmap)
-            try! bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:location))
+            try! bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:location + "-" + name + ".png"))
         }
+        precondition(model.previewHeight == 40)
+        preview("empty")
+        model.append(image, scale: 2, source: nil)
+        model.use(.pen)
+        precondition(!model.large && model.previewHeight == 232 && model.tool == .pen)
+        preview("one")
+        model.append(sample(1, "Wochenübersicht"), scale: 2, source: nil)
+        precondition(model.previewHeight == 284 && model.tool == .hand)
+        preview("two")
+        model.large = true
+        model.use(.blur)
+        preview("expanded", width: 640)
+        model.all()
+        preview("multi", width: 640)
+        model.remove()
+        precondition(!model.large && model.previewHeight == 40 && model.active == nil)
         print("Island Capture OK: selection, pen, blur, mask, PNG drag file, private pasteboard, undo")
     }
 }

@@ -102,6 +102,11 @@ final class IslandStack: ObservableObject {
     private var anchor: UUID?
     private var timer: DispatchWorkItem?
     private var dismiss: DispatchWorkItem?
+    // Use the same height for all counts with a filmstrip. Only resize at its boundaries.
+    var previewHeight: CGFloat {
+        guard !items.isEmpty else { return 40 }
+        return (large ? 382 : 232) + (items.count > 1 ? 52 : 0)
+    }
     var active: IslandShot? { items.first { $0.id == focus } }
     var selection: [IslandShot] { items.filter { selected.contains($0.id) } }
     func feedback(_ text: String) {
@@ -140,9 +145,10 @@ final class IslandStack: ObservableObject {
     func append(_ image: CGImage, scale: CGFloat, source: String?) {
         guard items.count < 12 else { feedback("Stapel voll · 12 Bilder"); return }
         let item = IslandShot(image, scale: scale, source: source)
+        let previous = previewHeight
         items.insert(item, at: 0)
         single(item)
-        zoom(false)
+        resetPreview(previousHeight: previous)
     }
     func single(_ item: IslandShot) {
         selected = [item.id]; focus = item.id; anchor = item.id; multiple = false; tool = .hand
@@ -164,36 +170,46 @@ final class IslandStack: ObservableObject {
     func all() {
         selected = Set(items.map(\.id)); tool = .hand; multiple = true
     }
+    private func resetPreview(previousHeight: CGFloat) {
+        dismiss?.cancel()
+        large = false
+        tool = .hand
+        let island = NotchService.shared
+        if previousHeight != previewHeight, island.expanded, island.selected == .captures {
+            island.refreshPresentation()
+        }
+    }
     func zoom(_ flag: Bool) {
         dismiss?.cancel()
-        if !flag { tool = .hand }
-        guard large != flag else { return }
+        guard active != nil, large != flag else { return }
         large = flag
         NotchService.shared.refreshPresentation()
     }
     func use(_ next: Tool) {
         guard selected.count == 1 else { return }
-        if next != .hand { zoom(true) }
+        dismiss?.cancel()
         tool = tool == next ? .hand : next
     }
     func undo() {
-        guard let item = active, !item.marks.isEmpty else { return }
+        guard selected.count == 1, let item = active, !item.marks.isEmpty else { return }
         if !item.apply(Array(item.marks.dropLast())) { feedback("Rückgängig fehlgeschlagen") }
         objectWillChange.send()
     }
     func remove() {
+        let previous = previewHeight
         let targets = selected
         items.removeAll { targets.contains($0.id) }
         if let first = items.first { single(first) }
         else { focus = nil; anchor = nil; selected = []; multiple = false }
-        zoom(false)
+        resetPreview(previousHeight: previous)
     }
     func key(_ event: NSEvent) -> Bool {
         dismiss?.cancel()
         let flags = event.modifierFlags.intersection([.command,.shift,.option,.control])
         let key = event.charactersIgnoringModifiers?.lowercased()
         if event.keyCode == 53 {
-            if large { zoom(false) }
+            if tool != .hand { tool = .hand }
+            else if large { zoom(false) }
             else if let active, multiple || selected.count > 1 { single(active) }
             else { return false }
             return true

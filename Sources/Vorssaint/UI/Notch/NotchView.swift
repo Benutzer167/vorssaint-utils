@@ -590,11 +590,16 @@ struct NotchView: View {
                             .notchBand(leading: {
                                 Text("Aufnahmen").font(.system(size: 12, weight: .semibold)).lineLimit(1)
                             }, trailing: {
-                                NotchIconButton(symbol: "clock.arrow.circlepath", title: "Verlauf") {
-                                    service.collapse()
-                                    RecentCaptureService.shared.showHistoryWindow()
+                                HStack(spacing: 4) {
+                                    if !IslandStack.shared.items.isEmpty {
+                                        NotchIconButton(symbol: "camera", title: "Neue Aufnahme") { IslandStack.shared.capture() }
+                                    }
+                                    NotchIconButton(symbol: "clock.arrow.circlepath", title: "Verlauf") {
+                                        service.collapse()
+                                        RecentCaptureService.shared.showHistoryWindow()
+                                    }
+                                    NotchIconButton(symbol: "xmark", title: "Stapel schließen", action: service.collapse)
                                 }
-                                NotchIconButton(symbol: "xmark", title: "Stapel schließen", action: service.collapse)
                             })
                     } else {
                         RecentCapturesView(onClose: nil, notchSize: pageSize)

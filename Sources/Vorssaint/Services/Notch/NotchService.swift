@@ -562,6 +562,13 @@ final class NotchService: ObservableObject {
     /// choice rests empty there; playing music still shows as before.
     var idleContent: NotchIdleContent {
         let content = NotchSupport.visibleIdleContent(isPlaying: !awaitsTrackNotice && NotchMusicService.shared.playback?.isPlaying == true)
+        #if ISLAND_FORK
+        // Match NotchAgentRestingWing. Empty wings need no space next to the camera.
+        if content == .agents {
+            let snapshot = AgentUsageService.shared.snapshot
+            if snapshot.seen.isEmpty && snapshot.limits.isEmpty { return .none }
+        }
+        #endif
         return content == .battery && !PowerSampler.hasInternalBattery ? .none : content
     }
 
@@ -946,7 +953,7 @@ final class NotchService: ObservableObject {
            AppFeature.screenshot.isAvailable {
             let frame = expandedGeometry
             return frame.expandedSize(module: .captures,
-                                      capturePreviewHeight: IslandStack.shared.large ? 470 : 305)
+                                      capturePreviewHeight: IslandStack.shared.previewHeight)
         }
         #endif
         let musicExtras = NotchLyricsSupport.isEnabled() || NotchQueueSupport.isEnabled()
@@ -1665,6 +1672,12 @@ final class NotchService: ObservableObject {
         mutatePresentation(transitionContent: expanded || peeking || noticeExpanded ? .dismiss : .none) {
             if noticeExpanded { notice = nil; noticeExpanded = false }
             expanded = false
+            #if ISLAND_FORK
+            if selected == .captures {
+                IslandStack.shared.large = false
+                IslandStack.shared.tool = .hand
+            }
+            #endif
             openedByHover = false
             peeking = false
             selectedMetric = nil
@@ -4968,7 +4981,11 @@ final class NotchService: ObservableObject {
             // ending, the first read landing, which agents have cards, and
             // which are working, since each one's mark widens the strip.
             AgentUsageService.shared.$snapshot
+                #if ISLAND_FORK
+                .map { ($0.loaded, $0.live.isEmpty, $0.seen, $0.cursorProjectsFound, $0.limits.isEmpty, Set($0.live.map(\.provider))) }
+                #else
                 .map { ($0.loaded, $0.live.isEmpty, $0.seen, $0.cursorProjectsFound, Set($0.live.map(\.provider))) }
+                #endif
                 .removeDuplicates(by: ==)
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] _ in

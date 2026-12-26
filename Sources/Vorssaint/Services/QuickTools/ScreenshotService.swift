@@ -381,6 +381,17 @@ final class ScreenshotService: ObservableObject {
         IslandStack.shared.receive(capture)
         return
         #else
+        #if ISLAND_FORK
+        // Explicit automatic actions and detached previews keep the upstream path.
+        if NotchSupport.routes(.capture), NotchService.shared.acceptsSystemFeedback,
+           ScreenshotDefaultAction.current == .none, IslandStack.shared.items.count < 12 {
+            preview?.close()
+            cancelPendingAutoCopy()
+            IslandStack.shared.receive(capture)
+            return
+        }
+        IslandStack.shared.source = nil
+        #endif
         beginLatestCapture(capture)
         // The island's companion blinks hard, as a flash, if it is there to see.
         NotchService.shared.reactMascot(.flash, patience: 1)

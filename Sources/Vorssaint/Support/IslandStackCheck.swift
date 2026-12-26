@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Island Capture contributors
-#if ISLAND_LAB
+#if ISLAND_LAB || ISLAND_FORK
 import AppKit
 import SwiftUI
 

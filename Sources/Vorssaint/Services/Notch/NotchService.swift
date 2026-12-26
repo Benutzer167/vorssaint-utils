@@ -941,8 +941,9 @@ final class NotchService: ObservableObject {
         if showingSections {
             return geometry.sectionPickerSize(count: filteredSections.count)
         }
-        #if ISLAND_LAB
-        if selected == .captures, !showingAppPanel, selectedMetric == nil {
+        #if ISLAND_LAB || ISLAND_FORK
+        if selected == .captures, !showingAppPanel, selectedMetric == nil, captureContent == nil,
+           AppFeature.screenshot.isAvailable {
             let frame = expandedGeometry
             return frame.expandedSize(module: .captures,
                                       capturePreviewHeight: IslandStack.shared.large ? 470 : 305)
@@ -1033,6 +1034,10 @@ final class NotchService: ObservableObject {
     var expandedGeometry: NotchGeometry {
         var result = geometry
         // Capture editing has a full toolbar whose actions must stay reachable.
+        #if ISLAND_FORK
+        result.stackZoomed = selected == .captures && !showingSections && !showingAppPanel
+            && selectedMetric == nil && captureContent == nil && IslandStack.shared.large
+        #endif
         result.requiresFullWidthHeader = selected == .captures && captureActions != nil
             && !showingSections && !showingAppPanel && selectedMetric == nil
         result.pageTop = expandedPageTop
@@ -1678,7 +1683,7 @@ final class NotchService: ObservableObject {
         closeCapture?()
     }
 
-    #if ISLAND_LAB
+    #if ISLAND_LAB || ISLAND_FORK
     func finishLabPreview() {
         if expanded && selected == .captures && !inside && !pinned && !heldDrag && !panelIsKey
             && !showingSections && !showingAppPanel && !keepsWorkingSurface {
@@ -4633,8 +4638,9 @@ final class NotchService: ObservableObject {
             // The Command Bar inside the island reads its own keys, Escape included.
             if event.type == .keyDown, event.window === self.panel, self.showingCommandBar { return event }
             if event.type == .keyDown, event.window === self.panel, self.captureControls == nil {
-                #if ISLAND_LAB
+                #if ISLAND_LAB || ISLAND_FORK
                 if self.selected == .captures, !self.showingSections, !self.showingAppPanel,
+                   self.selectedMetric == nil, self.captureContent == nil, AppFeature.screenshot.isAvailable,
                    IslandStack.shared.key(event) { return nil }
                 #endif
                 let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])

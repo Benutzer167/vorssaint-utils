@@ -2291,6 +2291,9 @@ struct NotchGeometry: Equatable {
     private let capsuleWidthFit: CGFloat
     var compactSideRoom: CGFloat?
     var quickAccessBottomInset: CGFloat = 0
+    #if ISLAND_FORK
+    var stackZoomed = false
+    #endif
     var requiresFullWidthHeader = false
     /// What the open page puts in the island's top row.
     var pageTop: NotchPageTop = .row
@@ -2719,6 +2722,8 @@ struct NotchGeometry: Equatable {
     var expandedWidth: CGFloat {
         #if ISLAND_LAB
         if IslandStack.shared.large { return min(screen.width - 48, 804) }
+        #elseif ISLAND_FORK
+        if stackZoomed { return min(screen.width - 48 - NotchQuickAccessLayout.gutter * 2, 804) }
         #endif
         let chosen = NotchLayout.preferredWidth(layout, custom: customWidth)
         // Under a preset, a page with a width of its own takes no more, still

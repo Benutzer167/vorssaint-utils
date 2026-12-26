@@ -61,6 +61,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private var popoverCloseCompletions: [() -> Void] = []
     private var isTerminating = false
     private var terminationPreparationPending = false
+    #if ISLAND_FORK
+    private var returnToOriginal = false
+    #endif
     private var quittingForBundleChange = false
     private var cancellables = Set<AnyCancellable>()
     private var settingsWindow: NSWindow?
@@ -354,6 +357,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             FeatureRuntime.shared.cancelRelaunch()
             return .terminateCancel
         }
+        #if ISLAND_FORK
+        if !bundleChange, IslandStack.shared.items.contains(where: { !$0.saved }) {
+            let alert = NSAlert()
+            alert.messageText = "Ungesicherte Aufnahmen verwerfen?"
+            alert.informativeText = "Beim Beenden wird der temporäre Stapel geleert."
+            alert.addButton(withTitle: "Abbrechen")
+            alert.addButton(withTitle: "Beenden")
+            if alert.runModal() != .alertSecondButtonReturn {
+                returnToOriginal = false
+                return .terminateCancel
+            }
+        }
+        #endif
         let finderPending = FinderNewFileService.beginTermination()
         _ = ScreenCaptureService.shared.cancelCountdownIfActive()
         let audioPending = ScreenRecorderService.shared.beginTermination()
@@ -433,6 +449,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             ClipboardHistoryService.shared.flushBeforeTermination()
         }
         KeepAwakeManager.shared.deactivate(reason: .quit)
+        #if ISLAND_FORK
+        if returnToOriginal {
+            // Let this process release its Carbon shortcuts before opening the original.
+            let wait = #"while kill -0 "$1" 2>/dev/null; do sleep 0.1; done; exec /usr/bin/open "/Applications/Vorssaint.app""#
+            _ = try? DetachedProcess.spawn("/bin/sh", ["-c", wait, "restore", String(ProcessInfo.processInfo.processIdentifier)])
+        }
+        #endif
     }
 
     /// The lifeline when the menu bar icon goes missing. Opening the app again
@@ -1867,6 +1890,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
         menu.addItem(.separator())
 
+        #if ISLAND_FORK
+        let back = NSMenuItem(title: "Zurück zu Vorssaint", action: #selector(returnToVorssaint), keyEquivalent: "")
+        back.target = self
+        menu.addItem(back)
+        #endif
         let quitItem = NSMenuItem(title: strings.menuQuit, action: #selector(quitApp), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
@@ -1920,6 +1948,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         UpdateService.shared.check(manual: true)
         openSettingsWindow()
     }
+
+    #if ISLAND_FORK
+    @objc private func returnToVorssaint() {
+        guard Bundle(path: "/Applications/Vorssaint.app")?.bundleIdentifier == "com.vorssaint.utils"
+        else { NSSound.beep(); return }
+        returnToOriginal = true
+        NSApp.terminate(nil)
+        returnToOriginal = false
+    }
+    #endif
 
     @objc private func quitApp() {
         NSApp.terminate(nil)

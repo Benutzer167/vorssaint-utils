@@ -30,12 +30,14 @@ trap 'exit 1' INT TERM HUP
 # bundle id, so it coexists with the official app); --install puts it in /Applications.
 DEV=0
 ISLAND_LAB=0
+ISLAND_FORK=0
 INSTALL=0
 TEST=0
 TEST_ARGS=()
 for arg in "$@"; do
     case "$arg" in
         --dev)     DEV=1 ;;
+        --island-fork) DEV=1; ISLAND_FORK=1 ;;
         --island-lab) DEV=1; ISLAND_LAB=1 ;;
         --install) INSTALL=1 ;;
         --test)    TEST=1 ;;
@@ -59,6 +61,11 @@ else
     APP_OPTIMIZATION_FLAGS=(-O)
     BUILD_CONFIGURATION="release"
 fi
+if (( ISLAND_FORK )); then
+    (( ! ISLAND_LAB && ! INSTALL )) || { echo "Use --island-fork alone to stage the full app."; exit 1; }
+    APP_NAME="Vorssaint (Fork)"
+    BUILD_VARIANT_FLAGS+=(-D ISLAND_FORK)
+fi
 if (( ISLAND_LAB )); then
     APP_NAME="Island Capture"
     EXECUTABLE="IslandCapture"
@@ -76,6 +83,7 @@ ENTITLEMENTS="Resources/Vorssaint.entitlements"
 LEGACY_IDENTITY="Vorssaint Utils Signing"
 
 developer_id_identity() {
+    if (( ISLAND_FORK )); then return 0; fi
     security find-identity -v -p codesigning 2>/dev/null \
         | grep 'Developer ID Application' \
         | head -1 \
@@ -86,6 +94,7 @@ developer_id_identity() {
 # expired one fails the build with errSecInternalComponent), and -v excludes
 # every self-signed one; ask codesign itself with a throwaway copy of /bin/echo.
 legacy_identity_installed() {
+    if (( ISLAND_FORK )); then return 1; fi
     local probe signed=1
     # A locked keychain still lists its identities but cannot sign with them,
     # and this one is locked after every reboot; unlock it before asking.
@@ -108,7 +117,7 @@ legacy_identity_installed() {
 # up front instead of falling through to ad-hoc — setup-signing.sh is free,
 # offline and idempotent. Gating on the install rather than the variant keeps
 # this off CI, where neither ci.yml nor release.yml passes --install.
-if (( ! ISLAND_LAB && (DEV || INSTALL) )) && [[ -z "$(developer_id_identity)" ]] \
+if (( ! ISLAND_LAB && ! ISLAND_FORK && (DEV || INSTALL) )) && [[ -z "$(developer_id_identity)" ]] \
     && ! legacy_identity_installed; then
     echo "▸ No signing identity installed; creating the stable local one…"
     if ! ./Tools/setup-signing.sh; then
@@ -828,7 +837,11 @@ printf 'APPL????' > "$STAGE/Contents/PkgInfo"
 cp build/AppIcon.icns "$STAGE/Contents/Resources/AppIcon.icns"
 cp Sources/RecorderGIFCodec/vendor/cgif/LICENSE "$STAGE/Contents/Resources/cgif-LICENSE.txt"
 cp build/MenuBarIcon.png build/MenuBarIcon@2x.png build/BrandMark.png "$STAGE/Contents/Resources/"
-if [[ -f build/Assets.car ]]; then
+if (( ISLAND_FORK )); then
+    swift -sdk "$SDK" Tools/IslandIcon.swift "$ICON_TMP/Fork.iconset"
+    iconutil -c icns "$ICON_TMP/Fork.iconset" -o "$STAGE/Contents/Resources/AppIcon.icns"
+    /usr/libexec/PlistBuddy -c 'Delete :CFBundleIconName' "$STAGE/Contents/Info.plist"
+elif [[ -f build/Assets.car ]]; then
     cp build/Assets.car "$STAGE/Contents/Resources/Assets.car"
 fi
 if [[ -d Resources/Gifs ]]; then

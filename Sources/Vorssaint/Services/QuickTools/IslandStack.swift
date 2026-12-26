@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Island Capture contributors
-#if ISLAND_LAB
+#if ISLAND_LAB || ISLAND_FORK
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -243,7 +243,9 @@ final class IslandStack: ObservableObject {
                 else {
                     let desktop = try FileManager.default.url(for: .desktopDirectory, in: .userDomainMask,
                                                                appropriateFor: nil, create: true)
-                    let base = desktop.appendingPathComponent("Screenshots", isDirectory: true)
+                    let configured = UserDefaults.standard.string(forKey: DefaultsKey.screenshotSaveFolder) ?? ""
+                    let base = configured.isEmpty ? desktop.appendingPathComponent("Screenshots", isDirectory: true)
+                        : URL(fileURLWithPath: (configured as NSString).expandingTildeInPath, isDirectory: true)
                     let name = (shot.source ?? "").components(separatedBy: CharacterSet(charactersIn: "/:").union(.controlCharacters)).joined(separator: "-").trimmingCharacters(in: .whitespacesAndNewlines)
                     destination = name.isEmpty || name.hasPrefix(".") ? base : base.appendingPathComponent(String(name.prefix(64)), isDirectory: true)
                     try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)

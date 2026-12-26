@@ -211,6 +211,9 @@ final class ScreenCaptureService: ObservableObject {
     private func beginSelection(tools: [ScreenCaptureTool], selected: ScreenCaptureTool,
                                showsCaptureMenu: Bool, dedicatedTextCapture: Bool) {
         guard selection == nil, !ScreenshotSelectionController.isSessionOnScreen else { return }
+        #if ISLAND_FORK
+        IslandStack.shared.source = nil
+        #endif
         let options = ScreenCaptureSelectionOptions(availableTools: tools,
                                                     selectedTool: selected,
                                                     showsCaptureMenu: showsCaptureMenu,

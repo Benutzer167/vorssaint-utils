@@ -727,7 +727,7 @@ final class ScreenshotSelectionController {
         // The desktop still may contain another app over the target or only
         // one display's slice. Retire the opaque chooser so a video producer
         // can resume drawing, then capture only the selected window(s).
-        #if ISLAND_LAB
+        #if ISLAND_LAB || ISLAND_FORK
         IslandStack.shared.identifyWindow(windowID)
         #endif
         let wasFrozen = panel.frozenImage != nil

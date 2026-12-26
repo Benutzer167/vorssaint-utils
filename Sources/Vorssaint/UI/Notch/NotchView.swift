@@ -584,8 +584,26 @@ struct NotchView: View {
                     capture.frame(maxWidth: .infinity)
                         .notchBand(trailing: { service.captureActions?.fixedSize() })
                 } else {
+                    #if ISLAND_FORK
+                    if AppFeature.screenshot.isAvailable {
+                        IslandStackView(size: pageSize)
+                            .notchBand(leading: {
+                                Text("Aufnahmen").font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                            }, trailing: {
+                                NotchIconButton(symbol: "clock.arrow.circlepath", title: "Verlauf") {
+                                    service.collapse()
+                                    RecentCaptureService.shared.showHistoryWindow()
+                                }
+                                NotchIconButton(symbol: "xmark", title: "Stapel schließen", action: service.collapse)
+                            })
+                    } else {
+                        RecentCapturesView(onClose: nil, notchSize: pageSize)
+                            .notchBand(trailing: { NotchClearCapturesButton() })
+                    }
+                    #else
                     RecentCapturesView(onClose: nil, notchSize: pageSize)
                         .notchBand(trailing: { NotchClearCapturesButton() })
+                    #endif
                 }
                 #endif
             case .files: NotchFilesView(service: service)

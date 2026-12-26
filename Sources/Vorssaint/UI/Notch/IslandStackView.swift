@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Island Capture contributors
-#if ISLAND_LAB
+#if ISLAND_LAB || ISLAND_FORK
 import SwiftUI
 import AppKit
 
@@ -115,7 +115,7 @@ struct IslandStackView: View {
 
     private func actions(_ shot: IslandShot) -> some View {
         HStack(spacing: 5) {
-            icon("camera", "Aufnehmen · ⌃⌥⌘4") { stack.capture() }
+            icon("camera", "Aufnehmen") { stack.capture() }
             icon(stack.large ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", "Größe wechseln · Leertaste") { stack.zoom(!stack.large) }
             if count == 1 {
                 icon("pencil.tip", "Stift · P", active: stack.tool == .pen) { stack.use(.pen) }
@@ -135,6 +135,12 @@ struct IslandStackView: View {
             .help("Bearbeitete Auswahl als PNG in andere Apps ziehen")
             icon("square.and.arrow.down", "Sichern · ⌘S") { stack.save() }
             Menu {
+                if count == 1 {
+                    Button("Im vollständigen Editor öffnen") {
+                        NotchService.shared.collapse()
+                        ScreenshotService.shared.openEditor(with: .init(image: shot.image, scale: shot.scale, anchorRect: .zero))
+                    }
+                }
                 Button("In Ordner sichern …") { stack.save(choose: true) }
                 Button("Bilder öffnen …") { stack.importFiles() }
                 Button("Alle auswählen") { stack.all() }

@@ -932,6 +932,13 @@ final class NotchService: ObservableObject {
         if showingSections {
             return geometry.sectionPickerSize(count: filteredSections.count)
         }
+        #if ISLAND_LAB
+        if selected == .captures, !showingAppPanel, selectedMetric == nil {
+            let frame = expandedGeometry
+            return frame.expandedSize(module: .captures,
+                                      capturePreviewHeight: IslandStack.shared.large ? 470 : 305)
+        }
+        #endif
         let musicExtras = NotchLyricsSupport.isEnabled() || NotchQueueSupport.isEnabled()
         let launcher = QuickLauncherService.shared
         return pageSize(in: expandedGeometry, module: showingAppPanel ? .tools : selected,
@@ -1661,6 +1668,15 @@ final class NotchService: ObservableObject {
         syncVisibleConsumers()
         closeCapture?()
     }
+
+    #if ISLAND_LAB
+    func finishLabPreview() {
+        if expanded && selected == .captures && !inside && !pinned && !heldDrag && !panelIsKey
+            && !showingSections && !showingAppPanel && !keepsWorkingSurface {
+            collapse()
+        }
+    }
+    #endif
 
     func toggle() { expanded ? collapse() : open() }
 
@@ -4310,6 +4326,12 @@ final class NotchService: ObservableObject {
 
     /// The island's geometry on a display, before its menus are measured.
     private func baseGeometry(for screen: NSScreen) -> NotchGeometry {
+        #if ISLAND_LAB
+        if IslandLabDelegate.belowCamera {
+            return NotchGeometry(screen: screen.frame, safeAreaTop: 0, cameraWidth: 0,
+                                 layout: .compact, silhouette: .capsule)
+        }
+        #endif
         let cameraWidth: CGFloat
         if let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea {
             cameraWidth = max(0, right.minX - left.maxX)
@@ -4598,6 +4620,10 @@ final class NotchService: ObservableObject {
             // The Command Bar inside the island reads its own keys, Escape included.
             if event.type == .keyDown, event.window === self.panel, self.showingCommandBar { return event }
             if event.type == .keyDown, event.window === self.panel, self.captureControls == nil {
+                #if ISLAND_LAB
+                if self.selected == .captures, !self.showingSections, !self.showingAppPanel,
+                   IslandStack.shared.key(event) { return nil }
+                #endif
                 let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
                 if modifiers == .command, event.charactersIgnoringModifiers?.lowercased() == "k" {
                     self.toggleSections()

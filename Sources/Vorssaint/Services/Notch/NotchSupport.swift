@@ -2332,7 +2332,11 @@ struct NotchGeometry: Equatable {
         floatingGap = gap
         // A fitted capsule grows from its top edge, keeping its margins.
         let capsuleFit = gap == nil ? NotchCapsuleFit.zero : capsuleFit
+        #if ISLAND_LAB
+        floatingDrop = IslandLabDelegate.belowCamera ? 42 : capsuleFit.drop
+        #else
         floatingDrop = capsuleFit.drop
+        #endif
         capsuleWidthFit = capsuleFit.width
         // The bar ends in a hairline, `barEdge` thick, that reads as its edge:
         // the capsule's margin below is measured from it, as the one above is
@@ -2713,6 +2717,9 @@ struct NotchGeometry: Equatable {
     }
     var expanded: CGSize { expandedSize(module: .controls) }
     var expandedWidth: CGFloat {
+        #if ISLAND_LAB
+        if IslandStack.shared.large { return min(screen.width - 48, 804) }
+        #endif
         let chosen = NotchLayout.preferredWidth(layout, custom: customWidth)
         // Under a preset, a page with a width of its own takes no more, still
         // wrapping the camera with its row where the chosen width would have.

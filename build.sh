@@ -29,12 +29,14 @@ trap 'exit 1' INT TERM HUP
 # Flags: --dev builds the local-only "Vorssaint (Developer)" variant (its own
 # bundle id, so it coexists with the official app); --install puts it in /Applications.
 DEV=0
+ISLAND_LAB=0
 INSTALL=0
 TEST=0
 TEST_ARGS=()
 for arg in "$@"; do
     case "$arg" in
         --dev)     DEV=1 ;;
+        --island-lab) DEV=1; ISLAND_LAB=1 ;;
         --install) INSTALL=1 ;;
         --test)    TEST=1 ;;
         --test-suite=*) TEST=1; TEST_ARGS+=("--suite=${arg#*=}") ;;
@@ -56,6 +58,13 @@ else
     BUILD_VARIANT_FLAGS=()
     APP_OPTIMIZATION_FLAGS=(-O)
     BUILD_CONFIGURATION="release"
+fi
+if (( ISLAND_LAB )); then
+    APP_NAME="Island Capture"
+    EXECUTABLE="IslandCapture"
+    APP_BUNDLE_ID="local.islandcapture.dev"
+    BUILD_VARIANT_FLAGS+=(-D ISLAND_LAB)
+    (( ! INSTALL )) || { echo "Use the staged app for Island Capture."; exit 1; }
 fi
 FAN_HELPER_ID="$APP_BUNDLE_ID.fan-control"
 # Now Playing is read through /usr/bin/perl loading this library; see
@@ -99,7 +108,7 @@ legacy_identity_installed() {
 # up front instead of falling through to ad-hoc — setup-signing.sh is free,
 # offline and idempotent. Gating on the install rather than the variant keeps
 # this off CI, where neither ci.yml nor release.yml passes --install.
-if (( DEV || INSTALL )) && [[ -z "$(developer_id_identity)" ]] \
+if (( ! ISLAND_LAB && (DEV || INSTALL) )) && [[ -z "$(developer_id_identity)" ]] \
     && ! legacy_identity_installed; then
     echo "▸ No signing identity installed; creating the stable local one…"
     if ! ./Tools/setup-signing.sh; then
@@ -686,6 +695,11 @@ swiftc "${APP_OPTIMIZATION_FLAGS[@]}" -incremental -enable-batch-mode -j "$(sysc
     "${BUILD_VARIANT_FLAGS[@]}" \
     "${APP_SOURCES[@]}" "${GIF_CODEC_OBJECTS[@]}" -o "build/$EXECUTABLE"
 xcrun dyld_info -imports "build/$EXECUTABLE" | awk -f Tests/AudioTapImports.awk
+
+# The separate trial app needs no helper, extension, updater or keychain.
+if (( ISLAND_LAB )); then
+    exec /bin/zsh Tools/IslandBundle.sh "$SDK"
+fi
 
 echo "▸ Compiling Finder New File extension…"
 swiftc -O -parse-as-library -application-extension -emit-executable \

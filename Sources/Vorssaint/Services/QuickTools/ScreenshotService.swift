@@ -377,6 +377,10 @@ final class ScreenshotService: ObservableObject {
     /// the captures that open straight in the editor, where no preview button
     /// exists to reach for.
     private func route(_ capture: ScreenshotSelectionController.Capture) {
+        #if ISLAND_LAB
+        IslandStack.shared.receive(capture)
+        return
+        #else
         beginLatestCapture(capture)
         // The island's companion blinks hard, as a flash, if it is there to see.
         NotchService.shared.reactMascot(.flash, patience: 1)
@@ -419,6 +423,7 @@ final class ScreenshotService: ObservableObject {
                        completedActions: result.performed,
                        dismissInterval: dismissInterval,
                        latestCapture: latestCaptureToken)
+        #endif
     }
 
     /// Thrown away, the latest capture is no longer one the upload shortcut

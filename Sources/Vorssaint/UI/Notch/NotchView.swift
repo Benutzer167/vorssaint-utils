@@ -214,8 +214,12 @@ struct NotchView: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         } else if floats {
+            #if ISLAND_LAB
+            IslandCount()
+            #else
             NotchCapsuleRestingView(service: service, size: service.surfaceSize)
                 .transition(companionSwap)
+            #endif
         } else {
             compact
                 .transition(companionSwap)
@@ -567,6 +571,9 @@ struct NotchView: View {
             case .music: NotchMusicView(size: pageSize, extrasHeight: service.geometry.musicExtrasHeight)
             case .clipboard: NotchClipboardView(service: service, size: pageSize)
             case .captures:
+                #if ISLAND_LAB
+                IslandStackView(size: pageSize)
+                #else
                 if let capture = service.captureContent {
                     // The capture's own toolbar takes a full row, below a camera.
                     capture.frame(maxWidth: .infinity)
@@ -575,6 +582,7 @@ struct NotchView: View {
                     RecentCapturesView(onClose: nil, notchSize: pageSize)
                         .notchBand(trailing: { NotchClearCapturesButton() })
                 }
+                #endif
             case .files: NotchFilesView(service: service)
             case .system:
                 NotchSystemView(size: pageSize) { service.showMetric($0) }

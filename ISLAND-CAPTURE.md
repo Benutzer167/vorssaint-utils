@@ -1,0 +1,32 @@
+# Island Capture
+
+This experimental macOS build of the Vorssaint 3.4.7 fork combines an editable preview with a filmstrip in Vorssaint’s native Dynamic Island. It has a dedicated app delegate and bundle ID, local.islandcapture.dev. It runs only the capture experiment. The ordinary upstream build path is unchanged.
+
+## Build and run
+
+On Apple Silicon with Xcode Command Line Tools, run these from the repository root.
+
+```sh
+./build.sh --island-lab
+"build/lab.noindex/Island Capture.app/Contents/MacOS/IslandCapture" --stack-check
+open "build/lab.noindex/Island Capture.app"
+```
+
+This creates an ad-hoc signed test app with no Finder extension, service installer or updater. It leaves the original installation alone. A rebuild may require granting screen recording access again. When Vorssaint is running at launch, the test capsule sits below the original Island.
+
+## Try it
+
+Use the stack icon in the menu bar. Choose **Beispielbilder hinzufügen** to try sample images without screen recording access. Choose **Aufnehmen** or use ⌃⌥⌘4 if available. Grant screen recording access to Island Capture when macOS asks for it. No permission is needed to work on the built-in samples.
+
+- Select a thumbnail. Click the preview or press Space to change the preview size.
+- P draws a fresh stroke, B blurs an area, R covers it with an opaque fill, V switches back to drag mode. Use ⌘Z to undo.
+- Drag from the preview in drag mode, or from the filmstrip or **Ziehen** in any mode. Dragging exports the current composite as PNG.
+- Use **Auswählen**, ⌘-click, ⇧-click or ⌘A to select several images. Dragging one selected thumbnail exports the selection in filmstrip order.
+- ⌘S saves the selection to Desktop/Screenshots. Explicit window captures can use a subfolder named for their owner. Area captures stay in the base folder. The ellipsis menu lets you choose a different folder.
+- Esc returns from the enlarged view, clears multiple selection or closes the Island. Keyboard commands need focus in the Island.
+
+## Storage
+
+The stack holds up to twelve items in memory. Removing an item or quitting discards its unsaved state. Source images remain in memory for undo while held. Exported files contain flattened marks. Use the opaque tool for sensitive details. Dragging creates temporary PNG copies in private directories so receivers can finish reading. A running process schedules cleanup after an hour. A quit may leave temporary files for macOS to clean up. Copies made by receiving apps and explicitly saved files are independent.
+
+The self-check uses synthetic images, a temporary PNG and a private pasteboard. It does not grant recording permission or exercise a real drop destination.
